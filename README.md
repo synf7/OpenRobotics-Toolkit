@@ -2,90 +2,70 @@
 
 **Portable building blocks for educational and competition robotics.**
 
-OpenRobotics Toolkit (ORT) is an early-stage C++ library for reusable robot-control
-primitives. Version 1 targets Arduino-class boards and STM32 microcontrollers while
-keeping the core independent of either platform.
+OpenRobotics Toolkit (ORT) is an early-stage, header-only C++17 library for reusable
+robot-control primitives. Its initial target platforms are Arduino-class boards and
+STM32 microcontrollers; the algorithmic core is independent of vendor SDKs.
 
-> **Status:** pre-release scaffold. The native core and initial tests are provided;
-> hardware adapters are deliberately minimal and require validation on real boards.
-> APIs may change before the first stable release.
+> **Status:** experimental pre-release (0.2.0). Native tests are configured in CI.
+> Hardware adapters still require validation on physical boards. APIs may change
+> before 1.0.
 
-## Goals
+## Current scope
 
-- Keep reusable algorithms independent of vendor hardware APIs.
-- Make core behavior testable on a desktop computer.
-- Provide small, readable examples suitable for robotics teams and educators.
-- Document assumptions, units, limitations, and hardware validation.
-
-## Version 1 scope
-
-| Area | Initial scope |
+| Area | Available |
 |---|---|
-| Core | Time units, PID, moving average, differential-drive odometry |
-| Arduino | `millis()`-based clock adapter |
-| STM32 | HAL tick-based clock adapter |
-| Native development | CMake build and dependency-free tests |
+| Control | PID controller with output clamping and conditional-integration anti-windup |
+| Filters | Dynamic sample-count and fixed-capacity, allocation-free moving averages |
+| Core | Wrapping 16/32-bit hardware counter extension |
+| Motion | Differential-drive odometry and absolute encoder-count conversion |
+| Timing | Monotonic clock interface and platform adapters |
+| Arduino | millis()-based clock adapter and serial PID example |
+| STM32 | HAL tick-based clock adapter notes |
+| ESP32-S3 | ESP-IDF PCNT quadrature encoder example (two wheels) |
+| Native | CMake build, dependency-free tests, GitHub Actions CI |
 
-Motor drivers, encoder drivers, IMU fusion, path planning, and board-specific pin
-configurations are not yet included.
+ORT provides counter extension and encoder-count conversion utilities, not hardware-specific
+encoder drivers. Motor drivers, IMU fusion, path planning, and board-specific pin
+configurations are not included yet.
 
 ## Repository layout
 
-```text
-OpenRobotics-Toolkit/
-├── .github/workflows/ci.yml
-├── docs/
-│   ├── architecture.md
-│   └── hardware-validation.md
-├── examples/
-│   └── native_pid_demo.cpp
-├── examples-arduino/
-│   └── pid_serial_demo/
-│       └── pid_serial_demo.ino
-├── examples-stm32/
-│   └── README.md
-├── include/ort/
-│   ├── control/pid.hpp
-│   ├── core/units.hpp
-│   ├── filters/moving_average.hpp
-│   ├── hardware/clock.hpp
-│   └── motion/differential_drive_odometry.hpp
-├── src/
-├── tests/
-├── CMakeLists.txt
-├── library.properties
-└── LICENSE
-```
+- \`.github/workflows/ci.yml\` — native compiler matrix
+- \`docs/\` — architecture, encoder calibration, and hardware-validation notes
+- \`examples/\`, \`examples-arduino/\`, \`examples-stm32/\` — examples and integration notes
+- \`include/ort/\` — header-only library
+- \`tests/\` — native tests
 
 ## Native build and tests
 
 Requires CMake 3.16+ and a C++17 compiler.
 
-```bash
+\`\`\`bash
 cmake -S . -B build
-cmake --build build
+cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-```
+\`\`\`
 
-## Arduino
+## Encoder odometry
 
-Copy `include/ort` into the Arduino library's `src/ort` directory, or install this
-repository as an Arduino library once its packaging is finalized. See
-`examples-arduino/pid_serial_demo`.
+\`DifferentialDriveEncoderOdometry\` converts signed absolute left/right encoder
+counts into wheel travel and updates a 2D differential-drive pose. Configure wheel
+diameter, decoded ticks per wheel revolution, track width, and encoder direction.
+Use \`CounterExtender<16>\` or \`CounterExtender<32>\` when a hardware timer wraps.
+See [the encoder calibration guide](docs/encoder-odometry.md) and the native
+[encoder odometry example](examples/encoder_odometry_demo.cpp).
 
-## STM32
+## ESP32-S3 encoder example
 
-The core can be used in STM32 projects without the Arduino adapter. The optional
-HAL clock adapter is in `include/ort/platform/stm32_hal_clock.hpp`; include it
-only in a project that already includes the STM32 HAL headers.
+An ESP-IDF 5.4 example reads two quadrature encoders using the ESP32-S3 PCNT
+peripheral: [ESP32-S3 PCNT encoder example](examples-esp-idf/esp32-s3-pcnt-encoder/README.md).
+It is an integration example only; compilation with ESP-IDF and physical board
+validation are still outstanding.
 
-## Design principles
+## Hardware validation
 
-1. **Explicit units:** distances are metres, time is seconds, angles are radians.
-2. **No hidden hardware state:** hardware access is behind small interfaces.
-3. **Deterministic core:** algorithms accept measurements and elapsed time explicitly.
-4. **Fail visibly:** invalid configuration should be documented and handled, not hidden.
-5. **Small dependencies:** the core uses only the C++ standard library.
+No physical Arduino, STM32, or ESP32-S3 hardware validation is claimed yet. See
+[the hardware validation log](docs/hardware-validation.md).
 
 ## Contributing
 
