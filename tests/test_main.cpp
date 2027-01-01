@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include "ort/control/pid.hpp"
 #include "ort/filters/moving_average.hpp"
+#include "ort/filters/static_moving_average.hpp"
 #include "ort/motion/differential_drive_odometry.hpp"
 #include "ort/motion/differential_drive_encoder_odometry.hpp"
 
@@ -36,6 +37,21 @@ void test_average() {
     f.update(6); check(near(f.update(9), 6), "average full");
     check(near(f.update(12), 9), "average rolling");
     f.reset(); check(near(f.value(), 0), "average reset");
+}
+void test_static_average() {
+    ort::StaticMovingAverage<3> f;
+    check(f.capacity() == 3 && f.size() == 0, "static average reports capacity and empty size");
+    check(near(f.value(), 0), "static average empty value");
+    check(near(f.update(3), 3), "static average first sample");
+    f.update(6);
+    check(near(f.update(9), 6), "static average startup mean");
+    check(near(f.update(12), 9), "static average wraps and drops oldest");
+    check(f.size() == 3, "static average size remains bounded");
+    f.reset();
+    check(f.size() == 0 && near(f.value(), 0), "static average reset");
+    ort::StaticMovingAverage<1> single;
+    check(near(single.update(4), 4) && near(single.update(7), 7),
+          "static average capacity one");
 }
 void test_odometry() {
     ort::DifferentialDriveOdometry straight(.30);
@@ -92,7 +108,7 @@ void test_invalid_config() {
 }
 }
 int main() {
-    test_pid(); test_average(); test_odometry();
+    test_pid(); test_average(); test_static_average(); test_odometry();
     test_encoder_odometry_straight_line(); test_encoder_reversal_and_seed();
     test_invalid_config();
     if (failures) { std::cerr << failures << " test(s) failed\n"; return EXIT_FAILURE; }
