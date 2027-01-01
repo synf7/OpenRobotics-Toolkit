@@ -1,82 +1,62 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
-
 #include "ort/control/pid.hpp"
 #include "ort/filters/moving_average.hpp"
 #include "ort/motion/differential_drive_odometry.hpp"
 
 namespace {
 int failures = 0;
-
-void check(bool condition, const char* message) {
-    if (!condition) {
-        ++failures;
-        std::cerr << "FAIL: " << message << '\n';
-    }
+void check(bool ok, const char* message) {
+    if (!ok) { ++failures; std::cerr << "FAIL: " << message << '\n'; }
 }
+bool near(double a, double b, double eps = 1e-6) { return std::abs(a-b) <= eps; }
 
-bool near(double a, double b, double eps = 1e-6) {
-    return std::abs(a - b) <= eps;
-}
-
-void test_pid_limits_and_invalid_dt() {
+void test_pid() {
     ort::PID pid({2.0, 0.0, 0.0, -1.0, 1.0});
-    check(near(pid.update(10.0, 0.0, 0.1), 1.0), "PID clamps upper output");
-    check(near(pid.update(0.0, 10.0, 0.1), -1.0), "PID clamps lower output");
+    check(near(pid.update(10, 0, .1), 1), "PID clamps high");
+    check(near(pid.update(0, 10, .1), -1), "PID clamps low");
     const double previous = pid.last_output();
-    check(near(pid.update(100.0, 0.0, 0.0), previous), "PID ignores non-positive dt");
+    check(near(pid.update(100, 0, 0), previous), "PID ignores invalid dt");
+    check(near(pid.update(std::numeric_limits<double>::quiet_NaN(), 0, .1), previous),
+          "PID ignores non-finite setpoint");
+    bool threw = false;
+    try { ort::PID bad({1, 0, 0, 2, -2}); } catch (const std::invalid_argument&) { threw = true; }
+    check(threw, "PID rejects reversed limits");
+    threw = false;
+    try { ort::PID bad({std::numeric_limits<double>::infinity(), 0, 0, -1, 1}); }
+    catch (const std::invalid_argument&) { threw = true; }
+    check(threw, "PID rejects non-finite gains");
 }
-
-void test_moving_average() {
-    ort::MovingAverage filter(3);
-    check(near(filter.update(3.0), 3.0), "average first sample");
-    filter.update(6.0);
-    check(near(filter.update(9.0), 6.0), "average full window");
-    check(near(filter.update(12.0), 9.0), "average drops oldest sample");
-    filter.reset();
-    check(near(filter.value(), 0.0), "average reset");
+void test_average() {
+    ort::MovingAverage f(3);
+    check(near(f.update(3), 3), "average first");
+    f.update(6); check(near(f.update(9), 6), "average full");
+    check(near(f.update(12), 9), "average rolling");
+    f.reset(); check(near(f.value(), 0), "average reset");
 }
-
-void test_odometry_straight_line() {
-    ort::DifferentialDriveOdometry odom(0.30);
-    const auto pose = odom.update(1.0, 1.0);
-    check(near(pose.x_m, 1.0), "straight drive x");
-    check(near(pose.y_m, 0.0), "straight drive y");
-    check(near(pose.heading_rad, 0.0), "straight drive heading");
+void test_odometry() {
+    ort::DifferentialDriveOdometry straight(.30);
+    auto p = straight.update(1, 1);
+    check(near(p.x_m, 1) && near(p.y_m, 0) && near(p.heading_rad, 0), "straight odometry");
+    ort::DifferentialDriveOdometry turn(.40);
+    p = turn.update(-.10, .10);
+    check(near(p.x_m, 0) && near(p.y_m, 0) && near(p.heading_rad, .5), "rotation odometry");
 }
-
-void test_odometry_rotation() {
-    ort::DifferentialDriveOdometry odom(0.40);
-    const auto pose = odom.update(-0.10, 0.10);
-    check(near(pose.x_m, 0.0), "in-place turn x");
-    check(near(pose.y_m, 0.0), "in-place turn y");
-    check(near(pose.heading_rad, 0.5), "in-place turn heading");
-}
-
-void test_invalid_configurations() {
+void test_invalid_config() {
     bool threw = false;
     try { ort::MovingAverage bad(0); } catch (const std::invalid_argument&) { threw = true; }
-    check(threw, "moving average rejects zero window");
-
+    check(threw, "average rejects zero window");
     threw = false;
-    try { ort::DifferentialDriveOdometry bad(0.0); } catch (const std::invalid_argument&) { threw = true; }
+    try { ort::DifferentialDriveOdometry bad(0); } catch (const std::invalid_argument&) { threw = true; }
     check(threw, "odometry rejects zero track width");
 }
-}  // namespace
-
+}
 int main() {
-    test_pid_limits_and_invalid_dt();
-    test_moving_average();
-    test_odometry_straight_line();
-    test_odometry_rotation();
-    test_invalid_configurations();
-
-    if (failures != 0) {
-        std::cerr << failures << " test(s) failed\n";
-        return EXIT_FAILURE;
-    }
+    test_pid(); test_average(); test_odometry(); test_invalid_config();
+    if (failures) { std::cerr << failures << " test(s) failed\n"; return EXIT_FAILURE; }
     std::cout << "All tests passed\n";
     return EXIT_SUCCESS;
 }
