@@ -19,6 +19,7 @@ Platform adapters depend on core interfaces, never the reverse.
 - \`PID\`: discrete controller with output clamping and conditional-integration anti-windup.
 - \`MovingAverage\`: dynamic sample-count window; startup average uses samples received so far.
 - \`StaticMovingAverage<Capacity>\`: compile-time fixed-capacity rolling average with no dynamic allocation.
+- \`CounterExtender<CounterBits>\`: extends wrapping 2–32-bit hardware counters into signed 64-bit totals.
 - \`DifferentialDriveOdometry\`: midpoint integration for differential-drive wheel increments.
 - \`DifferentialDriveEncoderOdometry\`: converts absolute left/right encoder counts to wheel travel, then updates differential-drive pose.
 - \`Clock\`: monotonic millisecond clock interface.
@@ -32,10 +33,13 @@ possible. Set \`reversed=true\` for a side whose positive hardware count corresp
 backward wheel travel. Call \`reset(left_count, right_count, pose)\` when initializing or
 re-zeroing the encoder counters. See [encoder odometry calibration](encoder-odometry.md).
 
+For a wrapping hardware timer, use \`CounterExtender<16>\` or \`CounterExtender<32>\`
+with the actual counter width. The counter must be sampled often enough that fewer than
+half its range elapses between consecutive reads; otherwise direction is ambiguous.
+
 ## Known limitations
 
 - PID derivative is taken on error; noisy measurements may require filtering or derivative-on-measurement.
 - The dynamic \`MovingAverage\` uses \`std::deque\`; use \`StaticMovingAverage\` when dynamic allocation is unsuitable.
 - Odometry accuracy depends on calibrated wheel diameter, effective track width, encoder direction, and slip.
-- Encoder count wraparound is not inferred; pass signed, extended absolute counts from the hardware adapter.
 - STM32 adapter assumes \`HAL_GetTick()\` is available and is millisecond-resolution.
