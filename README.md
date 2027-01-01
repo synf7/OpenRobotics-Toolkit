@@ -21,6 +21,7 @@ STM32 microcontrollers; the algorithmic core is independent of vendor SDKs.
 | Timing | Monotonic clock interface and platform adapters |
 | Arduino | millis()-based clock adapter and serial PID example |
 | STM32 | HAL tick-based clock adapter notes |
+| ESP32-S3 | ESP-IDF PCNT quadrature encoder example (two wheels) |
 | Native | CMake build, dependency-free tests, GitHub Actions CI |
 
 ORT provides counter extension and encoder-count conversion utilities, not hardware-specific
@@ -54,9 +55,16 @@ Use \`CounterExtender<16>\` or \`CounterExtender<32>\` when a hardware timer wra
 See [the encoder calibration guide](docs/encoder-odometry.md) and the native
 [encoder odometry example](examples/encoder_odometry_demo.cpp).
 
+## ESP32-S3 encoder example
+
+An ESP-IDF 5.4 example reads two quadrature encoders using the ESP32-S3 PCNT
+peripheral: [ESP32-S3 PCNT encoder example](examples-esp-idf/esp32-s3-pcnt-encoder/README.md).
+It is an integration example only; compilation with ESP-IDF and physical board
+validation are still outstanding.
+
 ## Hardware validation
 
-No physical Arduino or STM32 hardware validation is claimed yet. See
+No physical Arduino, STM32, or ESP32-S3 hardware validation is claimed yet. See
 [the hardware validation log](docs/hardware-validation.md).
 
 ## Contributing
