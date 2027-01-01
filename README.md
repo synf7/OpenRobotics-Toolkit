@@ -14,32 +14,43 @@ STM32 microcontrollers; the algorithmic core is independent of vendor SDKs.
 
 | Area | Available |
 |---|---|
-| Core | PID control, moving average filter, differential-drive odometry |
+| Control | PID controller with output clamping and conditional-integration anti-windup |
+| Filters | Sample-count moving average |
+| Motion | Differential-drive odometry and absolute encoder-count conversion |
 | Timing | Monotonic clock interface and platform adapters |
 | Arduino | millis()-based clock adapter and serial PID example |
 | STM32 | HAL tick-based clock adapter notes |
 | Native | CMake build, dependency-free tests, GitHub Actions CI |
 
-Motor drivers, encoder drivers, IMU fusion, path planning, and board-specific pin
-configurations are not included yet.
+ORT provides an encoder-count conversion layer, not hardware-specific encoder drivers.
+Motor drivers, IMU fusion, path planning, and board-specific pin configurations are
+not included yet.
 
 ## Repository layout
 
-- `.github/workflows/ci.yml` — native compiler matrix
-- `docs/` — architecture and hardware-validation notes
-- `examples/`, `examples-arduino/`, `examples-stm32/` — examples and integration notes
-- `include/ort/` — header-only library
-- `tests/` — native tests
+- \`.github/workflows/ci.yml\` — native compiler matrix
+- \`docs/\` — architecture, encoder calibration, and hardware-validation notes
+- \`examples/\`, \`examples-arduino/\`, \`examples-stm32/\` — examples and integration notes
+- \`include/ort/\` — header-only library
+- \`tests/\` — native tests
 
 ## Native build and tests
 
 Requires CMake 3.16+ and a C++17 compiler.
 
-```bash
+\`\`\`bash
 cmake -S . -B build
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-```
+\`\`\`
+
+## Encoder odometry
+
+\`DifferentialDriveEncoderOdometry\` converts signed absolute left/right encoder
+counts into wheel travel and updates a 2D differential-drive pose. Configure wheel
+diameter, decoded ticks per wheel revolution, track width, and encoder direction.
+See [the encoder calibration guide](docs/encoder-odometry.md) and the native
+[encoder odometry example](examples/encoder_odometry_demo.cpp).
 
 ## Hardware validation
 
