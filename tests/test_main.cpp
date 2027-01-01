@@ -6,14 +6,14 @@
 #include "ort/control/pid.hpp"
 #include "ort/filters/moving_average.hpp"
 #include "ort/motion/differential_drive_odometry.hpp"
+#include "ort/motion/differential_drive_encoder_odometry.hpp"
 
 namespace {
 int failures = 0;
 void check(bool ok, const char* message) {
-    if (!ok) { ++failures; std::cerr << "FAIL: " << message << '\n'; }
+    if (!ok) { ++failures; std::cerr << "FAIL: " << message << '\\n'; }
 }
 bool near(double a, double b, double eps = 1e-6) { return std::abs(a-b) <= eps; }
-
 void test_pid() {
     ort::PID pid({2.0, 0.0, 0.0, -1.0, 1.0});
     check(near(pid.update(10, 0, .1), 1), "PID clamps high");
@@ -45,6 +45,27 @@ void test_odometry() {
     p = turn.update(-.10, .10);
     check(near(p.x_m, 0) && near(p.y_m, 0) && near(p.heading_rad, .5), "rotation odometry");
 }
+void test_encoder_odometry_straight_line() {
+    constexpr double pi = 3.14159265358979323846;
+    const ort::EncoderGeometry wheel{0.10, 360, false};
+    ort::DifferentialDriveEncoderOdometry odom(.30, wheel, wheel);
+    odom.reset(0, 0);
+    const auto pose = odom.update(360, 360);
+    check(near(pose.x_m, pi * .10), "one wheel revolution converts to circumference");
+    check(near(pose.y_m, 0) && near(pose.heading_rad, 0), "equal encoder counts drive straight");
+}
+void test_encoder_reversal_and_seed() {
+    const ort::EncoderGeometry normal{0.10, 100, false};
+    const ort::EncoderGeometry reversed{0.10, 100, true};
+    ort::DifferentialDriveEncoderOdometry odom(.30, normal, reversed);
+    auto pose = odom.update(500, 500);
+    check(near(pose.x_m, 0), "first encoder update seeds absolute counts");
+    pose = odom.update(600, 600);
+    check(pose.x_m > 0 && pose.heading_rad < 0, "reversed encoder direction is applied");
+    odom.reset(1000, 1000, {2.0, 3.0, 0.0});
+    pose = odom.update(1000, 1000);
+    check(near(pose.x_m, 2.0) && near(pose.y_m, 3.0), "encoder reset preserves supplied pose");
+}
 void test_invalid_config() {
     bool threw = false;
     try { ort::MovingAverage bad(0); } catch (const std::invalid_argument&) { threw = true; }
@@ -52,11 +73,21 @@ void test_invalid_config() {
     threw = false;
     try { ort::DifferentialDriveOdometry bad(0); } catch (const std::invalid_argument&) { threw = true; }
     check(threw, "odometry rejects zero track width");
+    threw = false;
+    try { ort::DifferentialDriveEncoderOdometry bad(.3, {0.1, 0, false}, {0.1, 100, false}); }
+    catch (const std::invalid_argument&) { threw = true; }
+    check(threw, "encoder odometry rejects zero ticks per revolution");
+    threw = false;
+    try { ort::DifferentialDriveEncoderOdometry bad(.3, {0.0, 100, false}, {0.1, 100, false}); }
+    catch (const std::invalid_argument&) { threw = true; }
+    check(threw, "encoder odometry rejects zero wheel diameter");
 }
 }
 int main() {
-    test_pid(); test_average(); test_odometry(); test_invalid_config();
-    if (failures) { std::cerr << failures << " test(s) failed\n"; return EXIT_FAILURE; }
-    std::cout << "All tests passed\n";
+    test_pid(); test_average(); test_odometry();
+    test_encoder_odometry_straight_line(); test_encoder_reversal_and_seed();
+    test_invalid_config();
+    if (failures) { std::cerr << failures << " test(s) failed\\n"; return EXIT_FAILURE; }
+    std::cout << "All tests passed\\n";
     return EXIT_SUCCESS;
 }
