@@ -44,6 +44,9 @@ void test_odometry() {
     ort::DifferentialDriveOdometry turn(.40);
     p = turn.update(-.10, .10);
     check(near(p.x_m, 0) && near(p.y_m, 0) && near(p.heading_rad, .5), "rotation odometry");
+    const auto before = straight.pose();
+    straight.update(std::numeric_limits<double>::infinity(), 1.0);
+    check(near(straight.pose().x_m, before.x_m), "odometry ignores non-finite wheel delta");
 }
 void test_encoder_odometry_straight_line() {
     constexpr double pi = 3.14159265358979323846;
@@ -61,7 +64,8 @@ void test_encoder_reversal_and_seed() {
     auto pose = odom.update(500, 500);
     check(near(pose.x_m, 0), "first encoder update seeds absolute counts");
     pose = odom.update(600, 600);
-    check(pose.x_m > 0 && pose.heading_rad < 0, "reversed encoder direction is applied");
+    check(near(pose.x_m, 0) && pose.heading_rad < 0,
+          "reversed encoder direction produces expected turn");
     odom.reset(1000, 1000, {2.0, 3.0, 0.0});
     pose = odom.update(1000, 1000);
     check(near(pose.x_m, 2.0) && near(pose.y_m, 3.0), "encoder reset preserves supplied pose");
@@ -73,6 +77,10 @@ void test_invalid_config() {
     threw = false;
     try { ort::DifferentialDriveOdometry bad(0); } catch (const std::invalid_argument&) { threw = true; }
     check(threw, "odometry rejects zero track width");
+    threw = false;
+    try { ort::DifferentialDriveOdometry bad(std::numeric_limits<double>::infinity()); }
+    catch (const std::invalid_argument&) { threw = true; }
+    check(threw, "odometry rejects non-finite track width");
     threw = false;
     try { ort::DifferentialDriveEncoderOdometry bad(.3, {0.1, 0, false}, {0.1, 100, false}); }
     catch (const std::invalid_argument&) { threw = true; }
