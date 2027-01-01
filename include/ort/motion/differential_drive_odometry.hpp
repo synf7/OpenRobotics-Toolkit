@@ -22,9 +22,7 @@ public:
     }
 
     const Pose2D& update(double left_delta_m, double right_delta_m) {
-        if (!std::isfinite(left_delta_m) || !std::isfinite(right_delta_m)) {
-            return pose_;
-        }
+        if (!std::isfinite(left_delta_m) || !std::isfinite(right_delta_m)) return pose_;
         const double center_delta = (left_delta_m + right_delta_m) * 0.5;
         const double heading_delta = (right_delta_m - left_delta_m) / track_width_m_;
         if (!std::isfinite(center_delta) || !std::isfinite(heading_delta)) return pose_;
@@ -54,9 +52,9 @@ public:
     static double normalize_angle(double angle) {
         constexpr double pi = 3.14159265358979323846;
         constexpr double two_pi = 2.0 * pi;
-        angle = std::fmod(angle + pi, two_pi);
-        if (angle < 0.0) angle += two_pi;
-        return angle - pi;
+        double normalized = std::remainder(angle, two_pi);
+        if (normalized >= pi) normalized -= two_pi;
+        return normalized;
     }
 
 private:
