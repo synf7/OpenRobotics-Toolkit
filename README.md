@@ -15,7 +15,7 @@ STM32 microcontrollers; the algorithmic core is independent of vendor SDKs.
 | Area | Available |
 |---|---|
 | Control | PID controller with output clamping and conditional-integration anti-windup |
-| Filters | Sample-count moving average |
+| Filters | Dynamic sample-count moving average and fixed-capacity, allocation-free moving average |
 | Motion | Differential-drive odometry and absolute encoder-count conversion |
 | Timing | Monotonic clock interface and platform adapters |
 | Arduino | millis()-based clock adapter and serial PID example |
