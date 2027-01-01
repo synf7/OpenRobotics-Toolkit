@@ -4,6 +4,7 @@
 #include <limits>
 #include <stdexcept>
 #include "ort/control/pid.hpp"
+#include "ort/core/counter_extender.hpp"
 #include "ort/filters/moving_average.hpp"
 #include "ort/filters/static_moving_average.hpp"
 #include "ort/motion/differential_drive_odometry.hpp"
@@ -52,6 +53,18 @@ void test_static_average() {
     ort::StaticMovingAverage<1> single;
     check(near(single.update(4), 4) && near(single.update(7), 7),
           "static average capacity one");
+}
+void test_counter_extender() {
+    ort::CounterExtender<16> counter;
+    check(!counter.initialized(), "counter extender starts uninitialized");
+    check(counter.update(65530) == 0, "counter extender seeds on first sample");
+    check(counter.update(5) == 11, "counter extender handles forward wrap");
+    check(counter.update(2) == 8, "counter extender handles reverse motion");
+    counter.reset(5, 100);
+    check(counter.update(65530) == 89, "counter extender handles reverse wrap with offset");
+    ort::CounterExtender<32> wide;
+    wide.reset(0xFFFFFFFEu);
+    check(wide.update(1u) == 3, "32-bit counter extender handles wrap");
 }
 void test_odometry() {
     ort::DifferentialDriveOdometry straight(.30);
@@ -108,7 +121,7 @@ void test_invalid_config() {
 }
 }
 int main() {
-    test_pid(); test_average(); test_static_average(); test_odometry();
+    test_pid(); test_average(); test_static_average(); test_counter_extender(); test_odometry();
     test_encoder_odometry_straight_line(); test_encoder_reversal_and_seed();
     test_invalid_config();
     if (failures) { std::cerr << failures << " test(s) failed\n"; return EXIT_FAILURE; }
