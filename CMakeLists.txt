@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(OpenRoboticsToolkit VERSION 0.1.0 LANGUAGES CXX)
+project(OpenRoboticsToolkit VERSION 0.2.0 LANGUAGES CXX)
 
 add_library(ort INTERFACE)
 target_include_directories(ort INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -12,6 +12,9 @@ if(ORT_BUILD_TESTS)
     enable_testing()
     add_executable(ort_tests tests/test_main.cpp)
     target_link_libraries(ort_tests PRIVATE ort)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(ort_tests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
     add_test(NAME ort_tests COMMAND ort_tests)
 endif()
 
