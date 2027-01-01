@@ -15,16 +15,17 @@ STM32 microcontrollers; the algorithmic core is independent of vendor SDKs.
 | Area | Available |
 |---|---|
 | Control | PID controller with output clamping and conditional-integration anti-windup |
-| Filters | Dynamic sample-count moving average and fixed-capacity, allocation-free moving average |
+| Filters | Dynamic sample-count and fixed-capacity, allocation-free moving averages |
+| Core | Wrapping 16/32-bit hardware counter extension |
 | Motion | Differential-drive odometry and absolute encoder-count conversion |
 | Timing | Monotonic clock interface and platform adapters |
 | Arduino | millis()-based clock adapter and serial PID example |
 | STM32 | HAL tick-based clock adapter notes |
 | Native | CMake build, dependency-free tests, GitHub Actions CI |
 
-ORT provides an encoder-count conversion layer, not hardware-specific encoder drivers.
-Motor drivers, IMU fusion, path planning, and board-specific pin configurations are
-not included yet.
+ORT provides counter extension and encoder-count conversion utilities, not hardware-specific
+encoder drivers. Motor drivers, IMU fusion, path planning, and board-specific pin
+configurations are not included yet.
 
 ## Repository layout
 
@@ -49,6 +50,7 @@ ctest --test-dir build --output-on-failure
 \`DifferentialDriveEncoderOdometry\` converts signed absolute left/right encoder
 counts into wheel travel and updates a 2D differential-drive pose. Configure wheel
 diameter, decoded ticks per wheel revolution, track width, and encoder direction.
+Use \`CounterExtender<16>\` or \`CounterExtender<32>\` when a hardware timer wraps.
 See [the encoder calibration guide](docs/encoder-odometry.md) and the native
 [encoder odometry example](examples/encoder_odometry_demo.cpp).
 
