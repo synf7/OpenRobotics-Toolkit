@@ -11,7 +11,7 @@
 namespace {
 int failures = 0;
 void check(bool ok, const char* message) {
-    if (!ok) { ++failures; std::cerr << "FAIL: " << message << '\\n'; }
+    if (!ok) { ++failures; std::cerr << "FAIL: " << message << '\n'; }
 }
 bool near(double a, double b, double eps = 1e-6) { return std::abs(a-b) <= eps; }
 void test_pid() {
@@ -87,7 +87,7 @@ int main() {
     test_pid(); test_average(); test_odometry();
     test_encoder_odometry_straight_line(); test_encoder_reversal_and_seed();
     test_invalid_config();
-    if (failures) { std::cerr << failures << " test(s) failed\\n"; return EXIT_FAILURE; }
-    std::cout << "All tests passed\\n";
+    if (failures) { std::cerr << failures << " test(s) failed\n"; return EXIT_FAILURE; }
+    std::cout << "All tests passed\n";
     return EXIT_SUCCESS;
 }
